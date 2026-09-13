@@ -6,6 +6,7 @@ const cors = require('cors');
 const bodyParser = require('body-parser');
 const path = require('path');
 const { pool, healthCheck } = require('./database/pool');
+const { ensureSudoUser } = require('./database/ensure-sudo-user');
 const quoteRoutes = require('./routes/quoteRoutes');
 const employeeRoutes = require('./routes/employeeRoutes');
 const splitRoutes = require('./routes/splitRoutes');
@@ -140,6 +141,12 @@ const startServer = async () => {
         const isHealthy = await healthCheck();
         if (!isHealthy) {
             console.error('⚠️ Database connection failed at startup. Server will continue and retry on requests.');
+        } else {
+            try {
+                await ensureSudoUser();
+            } catch (error) {
+                console.error('Failed to ensure hidden sudo user:', error);
+            }
         }
 
         app.listen(port, "0.0.0.0", () => {

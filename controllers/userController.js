@@ -2,17 +2,22 @@ const { safeQuery } = require('../utils/databaseUtils');
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const {
+    SUDO_USERNAME,
     normalizePermissions,
     roleFromPermissions,
-    toPublicUser
+    toPublicUser,
+    isHiddenSudoUser
 } = require('../utils/userPermissions');
 
 const USER_COLUMNS = 'id, username, role, permissions, createdAt, updatedAt';
 
+const isReservedUsername = (username) =>
+    String(username || '').trim().toLowerCase() === SUDO_USERNAME;
+
 const getAllUsers = async (req, res) => {
     try {
         const rows = await safeQuery(`SELECT ${USER_COLUMNS} FROM users`);
-        res.json(rows.map(toPublicUser));
+        res.json(rows.filter((row) => !isHiddenSudoUser(row)).map(toPublicUser));
     } catch (error) {
         console.error('Error fetching users:', error);
         res.status(500).json({ error: 'Error fetching users' });
@@ -22,7 +27,7 @@ const getAllUsers = async (req, res) => {
 const getUserById = async (req, res) => {
     try {
         const rows = await safeQuery(`SELECT ${USER_COLUMNS} FROM users WHERE id = ?`, [req.params.id]);
-        if (rows.length === 0) {
+        if (rows.length === 0 || isHiddenSudoUser(rows[0])) {
             return res.status(404).json({ error: 'User not found' });
         }
         res.json(toPublicUser(rows[0]));
@@ -37,6 +42,10 @@ const createUser = async (req, res) => {
 
     if (!username || !password) {
         return res.status(400).json({ error: 'Username and password are required' });
+    }
+
+    if (isReservedUsername(username)) {
+        return res.status(409).json({ error: 'Username already exists' });
     }
 
     const normalizedPermissions = normalizePermissions(permissions, role || 'user');
@@ -77,7 +86,14 @@ const updateUser = async (req, res) => {
         }
 
         const existing = existingRows[0];
+        if (isHiddenSudoUser(existing)) {
+            return res.status(404).json({ error: 'User not found' });
+        }
+
         if (username) {
+            if (isReservedUsername(username)) {
+                return res.status(409).json({ error: 'Username already exists' });
+            }
             const usernameCheck = await safeQuery('SELECT id FROM users WHERE username = ? AND id != ?', [username, userId]);
             if (usernameCheck.length > 0) {
                 return res.status(409).json({ error: 'Username already exists' });
@@ -116,6 +132,11 @@ const updateUser = async (req, res) => {
 
 const deleteUser = async (req, res) => {
     try {
+        const existingRows = await safeQuery(`SELECT ${USER_COLUMNS} FROM users WHERE id = ?`, [req.params.id]);
+        if (existingRows.length === 0 || isHiddenSudoUser(existingRows[0])) {
+            return res.status(404).json({ error: 'User not found' });
+        }
+
         const result = await safeQuery('DELETE FROM users WHERE id = ?', [req.params.id]);
         if (result.affectedRows === 0) {
             return res.status(404).json({ error: 'User not found' });

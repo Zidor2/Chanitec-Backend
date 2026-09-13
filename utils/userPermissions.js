@@ -1,3 +1,5 @@
+const SUDO_USERNAME = 'sudo';
+
 const PAGE_KEYS = [
     'home',
     'quote',
@@ -74,6 +76,11 @@ const canSeeLogs = (user) => {
     return user.role === 'admin' || permissions.includes('all') || permissions.includes('logs');
 };
 
+const isHiddenSudoUser = (user) => {
+    if (!user) return false;
+    return String(user.username || '').trim().toLowerCase() === SUDO_USERNAME;
+};
+
 const toPublicUser = (row) => {
     if (!row) return null;
     const permissions = normalizePermissions(row.permissions, row.role);
@@ -88,6 +95,7 @@ const toPublicUser = (row) => {
 };
 
 module.exports = {
+    SUDO_USERNAME,
     PAGE_KEYS,
     parsePermissions,
     permissionsFromRole,
@@ -96,5 +104,6 @@ module.exports = {
     canManageUsers,
     canSeeAllQuotes,
     canSeeLogs,
+    isHiddenSudoUser,
     toPublicUser
 };

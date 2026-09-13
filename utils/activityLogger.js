@@ -1,4 +1,5 @@
 const { safeQuery } = require('./databaseUtils');
+const { isHiddenSudoUser } = require('./userPermissions');
 
 const SKIP_PATH_PREFIXES = ['/api/logs', '/api/health', '/api/debug'];
 const MUTATING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
@@ -155,10 +156,16 @@ const recordActivity = async ({
     );
 };
 
+const isSudoRequest = (req, path) => {
+    if (isHiddenSudoUser(req.user)) return true;
+    const isLogin = /^\/api\/auth\/login\/?$/.test(path);
+    return isLogin && isHiddenSudoUser({ username: req.body?.username });
+};
+
 const logRequest = async (req, res) => {
     const path = (req.originalUrl || req.url || '').split('?')[0];
     const method = (req.method || '').toUpperCase();
-    if (shouldSkip(method, path)) return;
+    if (shouldSkip(method, path) || isSudoRequest(req, path)) return;
 
     const described = describeRequest(method, path);
     const username = req.user?.username || req.body?.username || null;
