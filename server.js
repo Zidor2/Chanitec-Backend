@@ -62,6 +62,8 @@ app.use('/api/intervention-essais-electrique', require('./routes/interventionEss
 app.use('/api/intervention-liaisons-electriques', require('./routes/interventionLiaisonsElectriquesRoutes'));
 app.use('/api/intervention-coffret-electrique', require('./routes/interventionCoffretElectriqueRoutes'));
 app.use('/api/intervention-observations', require('./routes/interventionObservationsRoutes'));
+app.use('/api/experience/feedback', require('./routes/ceeFeedbackRoutes'));
+app.use('/apis/experience/feedback', require('./routes/ceeFeedbackRoutes'));
 
 // Basic route
 app.get('/', (req, res) => {
@@ -95,7 +97,9 @@ app.get('/api', (req, res) => {
             interventions: '/api/interventions',
             interventionUniteExterieure: '/api/intervention-unite-exterieure',
             interventionMesureReleve: '/api/intervention-mesure-releve',
-            interventionObservations: '/api/intervention-observations'
+            interventionObservations: '/api/intervention-observations',
+            ceeFeedback: '/api/experience/feedback',
+            ceeFeedbackAlias: '/apis/experience/feedback'
         }
     });
 });

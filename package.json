@@ -4,6 +4,9 @@
     "description": "Chanitec Backend API",
     "main": "server.js",
     "dependencies": {
+        "@prisma/client": "^7.10.1",
+        "@siteping/adapter-prisma": "^0.7.0",
+        "@siteping/server": "^0.2.1",
         "bcrypt": "^5.1.1",
         "body-parser": "^2.2.0",
         "cors": "^2.8.5",
@@ -12,6 +15,7 @@
         "jsonwebtoken": "^9.0.2",
         "multer": "^1.4.5-lts.2",
         "mysql2": "^3.14.3",
+        "prisma": "^7.10.1",
         "xlsx": "^0.18.5"
     },
     "scripts": {

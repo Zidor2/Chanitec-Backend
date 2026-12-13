@@ -1,0 +1,70 @@
+CREATE TABLE IF NOT EXISTS SitepingFeedback (
+    id VARCHAR(191) NOT NULL,
+    projectName VARCHAR(191) NOT NULL,
+    type VARCHAR(191) NOT NULL,
+    message TEXT NOT NULL,
+    status VARCHAR(191) NOT NULL DEFAULT 'open',
+    url TEXT NOT NULL,
+    urlPattern TEXT NULL,
+    screenshotUrl MEDIUMTEXT NULL,
+    screenshotRegion JSON NULL,
+    diagnostics JSON NULL,
+    viewport VARCHAR(191) NOT NULL,
+    userAgent TEXT NOT NULL,
+    authorName TEXT NOT NULL,
+    authorEmail TEXT NOT NULL,
+    clientId VARCHAR(191) NOT NULL,
+    resolvedAt DATETIME(3) NULL,
+    createdAt DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    updatedAt DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+    PRIMARY KEY (id),
+    UNIQUE KEY SitepingFeedback_clientId_key (clientId),
+    INDEX SitepingFeedback_projectName_idx (projectName),
+    INDEX SitepingFeedback_projectName_status_createdAt_idx (projectName, status, createdAt),
+    INDEX SitepingFeedback_projectName_url_idx (projectName, url(191))
+);
+
+CREATE TABLE IF NOT EXISTS SitepingAnnotation (
+    id VARCHAR(191) NOT NULL,
+    feedbackId VARCHAR(191) NOT NULL,
+    cssSelector TEXT NOT NULL,
+    xpath TEXT NOT NULL,
+    textSnippet TEXT NOT NULL,
+    elementTag VARCHAR(191) NOT NULL,
+    elementId VARCHAR(191) NULL,
+    textPrefix TEXT NOT NULL,
+    textSuffix TEXT NOT NULL,
+    fingerprint TEXT NOT NULL,
+    neighborText TEXT NOT NULL,
+    anchorKey TEXT NULL,
+    xPct DOUBLE NOT NULL,
+    yPct DOUBLE NOT NULL,
+    wPct DOUBLE NOT NULL,
+    hPct DOUBLE NOT NULL,
+    scrollX DOUBLE NOT NULL,
+    scrollY DOUBLE NOT NULL,
+    viewportW INT NOT NULL,
+    viewportH INT NOT NULL,
+    devicePixelRatio DOUBLE NOT NULL DEFAULT 1,
+    createdAt DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    PRIMARY KEY (id),
+    INDEX SitepingAnnotation_feedbackId_idx (feedbackId),
+    CONSTRAINT SitepingAnnotation_feedbackId_fkey
+        FOREIGN KEY (feedbackId) REFERENCES SitepingFeedback(id) ON DELETE CASCADE ON UPDATE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS SitepingComment (
+    id VARCHAR(191) NOT NULL,
+    feedbackId VARCHAR(191) NOT NULL,
+    body TEXT NOT NULL,
+    authorName TEXT NOT NULL,
+    authorEmail TEXT NOT NULL,
+    authorRole VARCHAR(191) NOT NULL DEFAULT 'client',
+    clientId VARCHAR(191) NOT NULL,
+    createdAt DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    PRIMARY KEY (id),
+    UNIQUE KEY SitepingComment_clientId_key (clientId),
+    INDEX SitepingComment_feedbackId_createdAt_idx (feedbackId, createdAt),
+    CONSTRAINT SitepingComment_feedbackId_fkey
+        FOREIGN KEY (feedbackId) REFERENCES SitepingFeedback(id) ON DELETE CASCADE ON UPDATE CASCADE
+);
